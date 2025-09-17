@@ -3,6 +3,7 @@ import hashlib
 import xmlrpc.client
 import logging as log
 
+from threading import Thread
 from xmlrpc.server import SimpleXMLRPCServer
 from chord_node import ChordNode
 from time import sleep
@@ -18,22 +19,32 @@ def main():
 
     # Hash ip and port to avoid collisions if the same node is used twice
     hash = hashlib.sha1(endpoint.encode()).hexdigest()
-    id = int(hash, 16) % 2^m
+    id = int(hash, 16) % (2**m)
 
     node = ChordNode(ip=ip, port=port, id=id, m=m)
-    server = SimpleXMLRPCServer(("0.0.0.0", port))
-    server.register_instance(node)
-    server.serve_forever()
+    print(f"Node initialized: {endpoint}")
 
-    other_node = xmlrpc.client.ServerProxy(successor_endpoint)
-    if not other_node:
-        log.error(f"Failed to connect to {successor_endpoint}")
-        exit(1)
+    server = SimpleXMLRPCServer(("0.0.0.0", port), allow_none=True)
+    server.register_instance(node)
+
+    server_thread = Thread(target=server.serve_forever)
+    server_thread.daemon = True
+    server_thread.start()
+
+    print(f"Server started on {endpoint}")
+    sleep(1)
+
+    try:
+        other_node = xmlrpc.client.ServerProxy(f"http://{successor_endpoint}")
+        print(f"{node.id} -> {other_node.get_id()}")
+    except Exception as e:
+        log.error(f"Failed to connect to {successor_endpoint}: {e}")
+
+    while True:
+        sleep(1)
 
     # node.join(other_node)
 
-    sleep(3)
-    print(f"{node.id} -> {other_node.id}")
 
 if __name__ == "__main__":
     main();

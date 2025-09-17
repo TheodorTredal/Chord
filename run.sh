@@ -80,8 +80,10 @@ for i in "${!nodes[@]}"; do
     node="${nodes[$i]}"
     node_endpoint="${endpoints[$i]}"
     successor_endpoint="${successor_endpoints[$i]}"
+    id="${ids[$i]}"
+    successor_id="${successor_ids[$i]}"
 
-    echo "Starting process on $node_endpoint with successor $successor_endpoint"
+    echo "Starting process on $node_endpoint $id with successor $successor_endpoint $successor_id"
 
     # Copy target to node (one for each proccess)
     # and start the proccess

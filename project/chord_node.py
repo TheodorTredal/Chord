@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging as log
 
 class ChordNode:
-    def __init__(self, ip, port, id, m):
+    def __init__(self, ip: str, port: int , id: int, m: int):
         self.ip: str = ip
         self.port: int = port
         self.m: int = m
@@ -12,6 +12,9 @@ class ChordNode:
         self.successor: ChordNode | None = None
         self.predecessor: ChordNode | None = None
         self.keys = {}
+
+    def get_id(self):
+        return self.id
 
     def create(self):
         self.successor = self
