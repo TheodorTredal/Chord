@@ -6,7 +6,8 @@ if [ $# -eq 0 ]; then
 fi
 
 num_nodes=$1
-target="./web-server"
+m=6
+target="./project/"
 active_nodes_file="active_nodes.txt"
 stdout_dir="./stdout"
 mkdir -p "$stdout_dir"
@@ -14,6 +15,11 @@ mkdir -p "$stdout_dir"
 all_nodes=()
 nodes=()
 ports=()
+endpoints=()
+hashes=()
+ids=()
+successor_endpoints=()
+successor_ids=()
 
 # Get available nodes
 readarray -t all_nodes < <(/share/ifi/available-nodes.sh)
@@ -42,30 +48,60 @@ fi
 # Store name of active nodes on disk for clean up script
 printf "%s\n" "${nodes[@]}" | sort -u >> "$active_nodes_file"
 
+# Create ids for each of the nodes by hashing node:port sha1
+for i in "${!nodes[@]}"; do
+    port=$(shuf -i 49152-65535 -n1)
+    endpoint="${nodes[i]}:${port}"
+    hash=$(echo -n "$endpoint" | sha1sum | cut -d' ' -f1)
+    id=$(python3 -c "print(int('$hash', 16) % (2**$m))")
+
+    ports+=("$port")
+    endpoints+=("$endpoint")
+    hashes+=("$hash")
+    ids+=("$id")
+done
+
+# Get the id of the nodes
+mapfile -t successor_ids < <(python3 get_successor_id_order.py $m ${endpoints[@]})
+
+# Use successor ids to find successor endpoints
+for i in "${!successor_ids[@]}"; do
+    successor_id="${successor_ids[$i]}"
+    for j in "${!ids[@]}"; do
+        if [ "${ids[$j]}" -eq "$successor_id" ]; then
+            successor_endpoints+=("${endpoints[$j]}")
+            break
+        fi
+    done
+done
+
 # Start processes
 for i in "${!nodes[@]}"; do
     node="${nodes[$i]}"
-    port=$(shuf -i 49152-65535 -n1)
-    ports+=("$port")
+    node_endpoint="${endpoints[$i]}"
+    successor_endpoint="${successor_endpoints[$i]}"
 
-    # Copy target file to node (one for each proccess)
+    echo "Starting process on $node_endpoint with successor $successor_endpoint"
+
+    # Copy target to node (one for each proccess)
     # and start the proccess
-    temp_file="/tmp/web-server-$$-$i"
+    temp_dir="/tmp/chord-$$-$i"
     {
-        scp "$target" "$USER@$node:$temp_file" && \
-        ssh "$USER@$node" "chmod +x $temp_file && $temp_file $node $port; rm -f $temp_file"
-    } > "${stdout_dir}/${node}" 2>&1 &
+        ssh "$USER@$node" "mkdir -p $temp_dir" && \
+        scp -r "$target" "$USER@$node:$temp_dir/" && \
+        ssh "$USER@$node" "cd $temp_dir/project/ && python3 -u main.py $node_endpoint $m $successor_endpoint"
+    } > "${stdout_dir}/${node}-${i}.log" 2>&1 &
 done
 
 # Create and print the json output
-json_output="["
-for i in "${!nodes[@]}"; do
-    node="${nodes[$i]}"
-    if [ "$i" = 0 ]; then
-        json_output="${json_output}\"${node}:${ports[$i]}\""
-    else
-        json_output="${json_output}, \"${node}:${ports[$i]}\""
-    fi
-done
-json_output="${json_output}]"
-echo "$json_output"
+# json_output="["
+# for i in "${!nodes[@]}"; do
+#     node="${nodes[$i]}"
+#     if [ "$i" = 0 ]; then
+#         json_output="${json_output}\"${node}:${ports[$i]}\""
+#     else
+#         json_output="${json_output}, \"${node}:${ports[$i]}\""
+#     fi
+# done
+# json_output="${json_output}]"
+# echo "$json_output"
