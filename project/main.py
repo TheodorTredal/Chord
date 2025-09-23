@@ -1,33 +1,34 @@
 import hashlib
 import logging as log
 import sys
-import xmlrpc.client
 from http.server import HTTPServer
 from time import sleep
 from threading import Thread
-from xmlrpc.server import SimpleXMLRPCServer
+
+from Pyro5 import api
 
 from chord_node import ChordNode
 from log import init_logger
 from http_handler import create_handler
 
 
-def start_rpc(node, port):
-    rpc_server = SimpleXMLRPCServer(("0.0.0.0", port), allow_none=True)
-    rpc_server.register_instance(node)
+def start_pyro(node: ChordNode, port: int):
+    daemon = api.Daemon("0.0.0.0", port=port)
+    uri = daemon.register(node, f"chord.node.{node.id}")
 
-    rpc_server_thread = Thread(target=rpc_server.serve_forever)
-    rpc_server_thread.daemon = True
-    rpc_server_thread.start()
+    server_thread = Thread(target=daemon.requestLoop)
+    server_thread.daemon = True
+    server_thread.start()
+    return daemon, uri
 
 
 def start_http(port: int, node: ChordNode):
     handler = create_handler(node)
     http_server = HTTPServer(("0.0.0.0", port), handler)
 
-    http_server_thread = Thread(target=http_server.serve_forever)
-    http_server_thread.daemon = True
-    http_server_thread.start()
+    server_thread = Thread(target=http_server.serve_forever)
+    server_thread.daemon = True
+    server_thread.start()
 
 
 def main():
@@ -39,23 +40,24 @@ def main():
     ip, port = endpoint.split(":")
     port = int(port)
 
-    global host
-    host = endpoint
-
     # Hash ip and port to avoid collisions if the same node is used twice
     hash = hashlib.sha1(endpoint.encode()).hexdigest()
     id = int(hash, 16) % (2**m)
+
+    # Calculate successor id
+    hash = hashlib.sha1(successor_endpoint.encode()).hexdigest()
+    successor_id = int(hash, 16) % (2**m)
 
     # Setup chord node
     node = ChordNode(ip=ip, port=port, id=id, m=m)
     log.info(f"Node initialized: id:{id}, m:{m}")
 
-    # Start RPC server
+    # Start pyro server
     try:
-        start_rpc(node, port)
-        log.info(f"RPC server started: {endpoint}")
+        daemon, uri = start_pyro(node, port)
+        log.info(f"Pyro server started: {uri}")
     except Exception as e:
-        log.error(f"Failed to start RPC server for {endpoint}: {e}")
+        log.error(f"Failed to start pyro server for {endpoint}: {e}")
 
     # Start HTTP server
     try:
@@ -68,7 +70,9 @@ def main():
 
     # Connect to successor
     try:
-        other_node = xmlrpc.client.ServerProxy(f"http://{successor_endpoint}")
+        successor_uri = f"PYRO:chord.node.{successor_id}@{successor_endpoint}"
+        other_node = api.Proxy(successor_uri)
+
         log.info(f"{node.id} -> {other_node.get_id()}")
         node.successor = other_node
     except Exception as e:

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import Pyro5.api
 import logging as log
 
 
+@Pyro5.api.expose
 class ChordNode:
     def __init__(self, ip: str, port: int, id: int, m: int):
         self.ip: str = ip
@@ -30,6 +32,7 @@ class ChordNode:
         other_node.find_successor(self)
 
     def find_successor(self, id) -> ChordNode | None:
+        self.successor._pyroClaimOwnership()
         log.info(f"{self.id} checking {id}...")
 
         if not self.successor:
