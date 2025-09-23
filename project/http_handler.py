@@ -11,17 +11,27 @@ class HTTPHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/status":
-            self.status()
-        elif self.path.startswith("/key/"):
+            self.get_status()
+        elif self.path.startswith("/storage/"):
             try:
-                key = int(self.path.split("/key/")[1])
-                self.key(key)
+                key = self.path.split("/storage/")[1]
+                self.get_storage(key)
             except (ValueError, IndexError):
                 self.send_error(400, "Invalid key format")
         else:
             self.send_error(404, "Not Found")
 
-    def status(self):
+    def do_PUT(self):
+        if self.path.startswith("/storage/"):
+            try:
+                key = self.path.split("/storage/")[1]
+                self.put_storage(key)
+            except (ValueError, IndexError):
+                self.send_error(400, "Invalid key format")
+        else:
+            self.send_error(404, "Not Found")
+
+    def get_status(self):
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
@@ -40,20 +50,63 @@ class HTTPHandler(BaseHTTPRequestHandler):
         }
         self.wfile.write(json.dumps(status).encode())
 
-    def key(self, key: int):
-        owner = self.node.find_successor(key)
-        if not owner:
+    def get_storage(self, raw_key: str):
+        key = self.node.hash_key(raw_key)
+
+        successor = self.node.find_successor(key)
+        if not successor:
             self.send_error(400, f"Couldn't find owner of key '{key}'")
             return
+
+        value = successor.get_value(key)
+        if value is None:
+            self.send_error(404, f"Couldn't find key '{key}'")
+            return
+
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.end_headers()
+        self.wfile.write(value.encode("utf-8"))
+
+    def network(self):
+        self.node.successor._pyroClaimOwnership()
+        if not self.node.successor:
+            self.send_error(400, "Couldn't find successor node.")
+            return
+
+        neighbours = [self.node.successor.get_endpoint()]
 
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
-        status = {
-            "key": key,
-            "id": owner.get_id(),
-        }
-        self.wfile.write(json.dumps(status).encode())
+        self.wfile.write(json.dumps(neighbours).encode())
+
+    def put_storage(self, raw_key: str):
+        key = self.node.hash_key(raw_key)
+
+        content_length = int(self.headers.get("Content-Length", 0))
+        if not content_length:
+            self.send_error(400, "Empty request body")
+            return
+
+        body = self.rfile.read(content_length)
+        try:
+            value = body.decode("utf-8").strip()
+        except UnicodeDecodeError:
+            self.send_error(400, "Invalid UTF-8 encoding")
+            return
+
+        successor = self.node.find_successor(key)
+        if not successor:
+            self.send_error(400, f"Couldn't find owner of key '{key}'")
+            return
+
+        successor.insert_value(key, value)
+
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.end_headers()
+        self.wfile.write(value.encode("utf-8"))
 
 
 def create_handler(node: ChordNode):

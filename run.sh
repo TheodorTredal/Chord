@@ -95,15 +95,10 @@ for i in "${!nodes[@]}"; do
     } > "${stdout_dir}/${node}-${i}.log" 2>&1 &
 done
 
-# Create and print the json output
-# json_output="["
-# for i in "${!nodes[@]}"; do
-#     node="${nodes[$i]}"
-#     if [ "$i" = 0 ]; then
-#         json_output="${json_output}\"${node}:${ports[$i]}\""
-#     else
-#         json_output="${json_output}, \"${node}:${ports[$i]}\""
-#     fi
-# done
-# json_output="${json_output}]"
-# echo "$json_output"
+echo ""
+for i in "${!nodes[@]}"; do
+    node="${nodes[$i]}"
+    port="${ports[$i]}"
+    printf "${node}:$((port + 1)) "
+done
+echo ""

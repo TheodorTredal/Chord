@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import Pyro5.api
 import logging as log
+import hashlib
 
 
 @Pyro5.api.expose
@@ -14,26 +15,33 @@ class ChordNode:
         self.id: int = id
         self.successor: ChordNode | None = None
         self.predecessor: ChordNode | None = None
-        self.keys = {}
+        self.storage = {}
 
-    def get_id(self):
+    def get_id(self) -> int:
         return self.id
 
-    def get_successor(self):
+    def get_successor(self) -> ChordNode | None:
         return self.successor
 
-    def get_predecessor(self):
+    def get_predecessor(self) -> ChordNode | None:
         return self.predecessor
 
-    def create(self):
-        self.successor = self
+    def get_endpoint(self) -> str:
+        return f"{self.ip}:{self.port}"
 
-    def join(self, other_node: ChordNode):
-        other_node.find_successor(self)
+    def insert_value(self, key: int, value: str):
+        self.storage[key] = value
 
-    def find_successor(self, id) -> ChordNode | None:
-        self.successor._pyroClaimOwnership()
+    def get_value(self, key: int) -> str | None:
+        return self.storage.get(key, None)
+
+    def hash_key(self, key: str) -> int:
+        hash = hashlib.sha1(key.encode()).hexdigest()
+        return int(hash, 16) % (2**self.m)
+
+    def find_successor(self, id: int) -> ChordNode | None:
         log.info(f"{self.id} checking {id}...")
+        self.successor._pyroClaimOwnership()
 
         if not self.successor:
             log.error(f"Node {self.id} does not have a successor")
