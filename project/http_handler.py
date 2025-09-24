@@ -30,6 +30,8 @@ class HTTPHandler(BaseHTTPRequestHandler):
                 self.put_storage(key)
             except (ValueError, IndexError):
                 self.send_error(400, "Invalid key format")
+        elif self.path == "/fix_fingers":
+            self.put_fix_fingers()
         else:
             self.send_error(404, "Not Found")
 
@@ -113,6 +115,13 @@ class HTTPHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/plain")
         self.end_headers()
         self.wfile.write(value.encode("utf-8"))
+
+    def put_fix_fingers(self):
+        self.node.fix_fingers()
+
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.end_headers()
 
 
 def create_handler(node: ChordNode):

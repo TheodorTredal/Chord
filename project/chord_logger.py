@@ -2,7 +2,7 @@ from __future__ import annotations
 import json
 import time
 import os
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, List
 
 if TYPE_CHECKING:
     from chord_node import ChordNode
@@ -65,3 +65,15 @@ class ChordLogger:
 
     def get_value(self, key, value):
         self.log_event("get_key", key=key, value=value)
+
+    def fix_fingers(self):
+        finger_table: List[str] = []
+        for finger in self.node.finger_table[1:]:
+            if not finger:
+                finger_table.append("None")
+                continue
+            finger._pyroClaimOwnership()
+            finger_id = finger.get_id()
+            finger_table.append(str(finger_id))
+
+        self.log_event("fix_fingers", finger_table=finger_table)

@@ -6,7 +6,7 @@ if [ $# -eq 0 ]; then
 fi
 
 num_nodes=$1
-m=6
+m=8
 target="./project/"
 active_nodes_file="active_nodes.txt"
 stdout_dir="./stdout"
@@ -93,6 +93,18 @@ for i in "${!nodes[@]}"; do
         scp -r "$target" "$USER@$node:$temp_dir/" && \
         ssh "$USER@$node" "cd $temp_dir/project/ && pip3 install -r requirements.txt && python3 -u main.py $node_endpoint $m $successor_endpoint"
     } > "${stdout_dir}/${node}-${i}.log" 2>&1 &
+done
+
+echo "Waiting for nodes to start..."
+sleep 10
+
+# Set up finger tables
+for i in "${!nodes[@]}"; do
+    node="${nodes[$i]}"
+    port="${ports[$i]}"
+    echo "Fixing fingers for node $node:$((port + 1))..."
+    curl -X PUT "$node:$((port + 1))/fix_fingers"
+    echo "Completed node $node"
 done
 
 echo ""
