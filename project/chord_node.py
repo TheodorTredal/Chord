@@ -41,11 +41,10 @@ class ChordNode:
 
     def find_successor(self, id: int) -> ChordNode | None:
         log.info(f"{self.id} checking {id}...")
-        self.successor._pyroClaimOwnership()
-
         if not self.successor:
             log.error(f"Node {self.id} does not have a successor")
             return None
+        self.successor._pyroClaimOwnership()
 
         try:
             successor_id = self.successor.get_id()
@@ -64,6 +63,6 @@ class ChordNode:
             return self.successor
         else:
             log.info(
-                f"{self.id} is not the onwner of {id}. Passing it to {successor_id}"
+                f"{successor_id} is not the onwner of {id}. Passing search to {successor_id}"
             )
             return self.successor.find_successor(id)

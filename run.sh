@@ -91,7 +91,7 @@ for i in "${!nodes[@]}"; do
     {
         ssh "$USER@$node" "mkdir -p $temp_dir" && \
         scp -r "$target" "$USER@$node:$temp_dir/" && \
-        ssh "$USER@$node" "cd $temp_dir/project/ && python3 -u main.py $node_endpoint $m $successor_endpoint"
+        ssh "$USER@$node" "cd $temp_dir/project/ && pip3 install -r requirements.txt && python3 -u main.py $node_endpoint $m $successor_endpoint"
     } > "${stdout_dir}/${node}-${i}.log" 2>&1 &
 done
 

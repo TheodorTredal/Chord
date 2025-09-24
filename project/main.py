@@ -66,7 +66,8 @@ def main():
     except Exception as e:
         log.error(f"Failed to start HTTP server for {endpoint}: {e}")
 
-    sleep(3)
+    # Wait for all the nodes to start
+    sleep(5)
 
     # Connect to successor
     try:
