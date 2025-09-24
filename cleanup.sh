@@ -39,4 +39,5 @@ done
 rm -rf "$temp_dir"
 rm -f "$node_file"
 rm -r "$stdout_dir"
+rm -rf /mnt/users/imo059/chord_logs/*
 echo "Done."

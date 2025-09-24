@@ -18,6 +18,8 @@ class HTTPHandler(BaseHTTPRequestHandler):
                 self.get_storage(key)
             except (ValueError, IndexError):
                 self.send_error(400, "Invalid key format")
+        elif self.path == "/network":
+            self.get_network()
         else:
             self.send_error(404, "Not Found")
 
@@ -32,6 +34,7 @@ class HTTPHandler(BaseHTTPRequestHandler):
             self.send_error(404, "Not Found")
 
     def get_status(self):
+        self.node.logger.log_client_request("get_status")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
@@ -52,6 +55,7 @@ class HTTPHandler(BaseHTTPRequestHandler):
 
     def get_storage(self, raw_key: str):
         key = self.node.hash_key(raw_key)
+        self.node.logger.log_client_request("get_storage", key)
 
         successor = self.node.find_successor(key)
         if not successor:
@@ -68,7 +72,8 @@ class HTTPHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(value.encode("utf-8"))
 
-    def network(self):
+    def get_network(self):
+        self.node.logger.log_client_request("get_network")
         self.node.successor._pyroClaimOwnership()
         if not self.node.successor:
             self.send_error(400, "Couldn't find successor node.")
@@ -83,6 +88,7 @@ class HTTPHandler(BaseHTTPRequestHandler):
 
     def put_storage(self, raw_key: str):
         key = self.node.hash_key(raw_key)
+        self.node.logger.log_client_request("put_storage", key)
 
         content_length = int(self.headers.get("Content-Length", 0))
         if not content_length:

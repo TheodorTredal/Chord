@@ -79,6 +79,8 @@ def main():
     except Exception as e:
         log.error(f"Failed to connect to {successor_endpoint}: {e}")
 
+    node.logger.log_node_status()
+
     while True:
         sleep(1)
 
