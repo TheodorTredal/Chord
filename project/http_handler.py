@@ -1,7 +1,9 @@
 import json
 from http.server import BaseHTTPRequestHandler
+import logging as log
 
 from chord_node import ChordNode
+from Pyro5 import api
 
 
 class HTTPHandler(BaseHTTPRequestHandler):
@@ -32,6 +34,8 @@ class HTTPHandler(BaseHTTPRequestHandler):
                 self.send_error(400, "Invalid key format")
         elif self.path == "/fix_fingers":
             self.put_fix_fingers()
+        elif self.path == "/successor":
+            self.put_successor()
         else:
             self.send_error(404, "Not Found")
 
@@ -118,6 +122,33 @@ class HTTPHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/plain")
         self.end_headers()
         self.wfile.write(value.encode("utf-8"))
+
+    def put_successor(self):
+        content_length = int(self.headers.get("Content-Length", 0))
+        if not content_length:
+            self.send_error(400, "Empty request body")
+            return
+
+        body = self.rfile.read(content_length)
+        try:
+            successor_endpoint = body.decode("utf-8").strip()
+        except UnicodeDecodeError:
+            self.send_error(400, "Invalid UTF-8 encoding")
+            return
+
+        successor_id = self.node.hash_key(successor_endpoint)
+
+        # Connect to successor
+        try:
+            successor_uri = f"PYRO:chord.node.{successor_id}@{successor_endpoint}"
+            other_node = api.Proxy(successor_uri)
+
+            log.info(f"{self.node.id} -> {other_node.get_id()}")
+            self.node.successor = other_node
+        except Exception as e:
+            log.error(f"Failed to connect to {successor_endpoint}: {e}")
+
+        self.node.logger.log_node_status()
 
     def put_fix_fingers(self):
         self.node.fix_fingers()

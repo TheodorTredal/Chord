@@ -89,7 +89,6 @@ done
 for i in "${!nodes[@]}"; do
     node="${nodes[$i]}"
     node_endpoint="${endpoints[$i]}"
-    successor_endpoint="${successor_endpoints[$i]}"
     id="${ids[$i]}"
     successor_id="${successor_ids[$i]}"
 
@@ -101,12 +100,22 @@ for i in "${!nodes[@]}"; do
     {
         ssh "$USER@$node" "mkdir -p $temp_dir" && \
         scp -r "$target" "$USER@$node:$temp_dir/" && \
-        ssh "$USER@$node" "cd $temp_dir/project/ && pip3 install -r requirements.txt && python3 -u main.py $node_endpoint $m $successor_endpoint"
+        ssh "$USER@$node" "cd $temp_dir/project/ && pip3 install -r requirements.txt && python3 -u main.py $node_endpoint $m"
     } > "${stdout_dir}/${node}-${i}.log" 2>&1 &
 done
 
 echo "Waiting for nodes to start..."
-sleep 10
+sleep 5
+
+# Set up successors
+for i in "${!nodes[@]}"; do
+    node="${nodes[$i]}"
+    port="${ports[$i]}"
+    successor_endpoint="${successor_endpoints[$i]}"
+    echo "Sending $node:$port successor $successor_endpoint"
+    curl -X PUT -d "$successor_endpoint" "$node:$((port + 1))/successor"
+    echo "Completed node $node"
+done
 
 # Set up finger tables
 for i in "${!nodes[@]}"; do
