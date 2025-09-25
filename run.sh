@@ -7,7 +7,7 @@ fi
 
 num_nodes=$1
 m=8
-target="./project/"
+target="./src/"
 active_nodes_file="active_nodes.txt"
 stdout_dir="./stdout"
 mkdir -p "$stdout_dir"
@@ -100,7 +100,7 @@ for i in "${!nodes[@]}"; do
     {
         ssh "$USER@$node" "mkdir -p $temp_dir" && \
         scp -r "$target" "$USER@$node:$temp_dir/" && \
-        ssh "$USER@$node" "cd $temp_dir/project/ && pip3 install -r requirements.txt && python3 -u main.py $node_endpoint $m"
+        ssh "$USER@$node" "cd $temp_dir/src/ && pip3 install -r requirements.txt && python3 -u main.py $node_endpoint $m"
     } > "${stdout_dir}/${node}-${i}.log" 2>&1 &
 done
 
