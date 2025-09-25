@@ -49,19 +49,29 @@ fi
 printf "%s\n" "${nodes[@]}" | sort -u >> "$active_nodes_file"
 
 # Create ids for each of the nodes by hashing node:port sha1
+declare -A seen_ids
 for i in "${!nodes[@]}"; do
-    port=$(shuf -i 49152-65535 -n1)
-    endpoint="${nodes[i]}:${port}"
-    hash=$(echo -n "$endpoint" | sha1sum | cut -d' ' -f1)
-    id=$(python3 -c "print(int('$hash', 16) % (2**$m))")
+    while true; do
+        port=$(shuf -i 49152-65535 -n1)
+        endpoint="${nodes[i]}:${port}"
+        hash=$(echo -n "$endpoint" | sha1sum | cut -d' ' -f1)
+        id=$(python3 -c "print(int('$hash', 16) % (2**$m))")
 
-    ports+=("$port")
-    endpoints+=("$endpoint")
-    hashes+=("$hash")
-    ids+=("$id")
+        # Check if this ID has been seen before
+        if [[ -z "${seen_ids[$id]}" ]]; then
+            seen_ids[$id]=1
+            ports+=("$port")
+            endpoints+=("$endpoint")
+            hashes+=("$hash")
+            ids+=("$id")
+            break
+        else
+            echo "ID collision detected ($id), regenerating port for ${nodes[i]}..."
+        fi
+    done
 done
 
-# Get the id of the nodes
+# Get the successor ids of the nodes
 mapfile -t successor_ids < <(python3 get_successor_id_order.py $m ${endpoints[@]})
 
 # Use successor ids to find successor endpoints
