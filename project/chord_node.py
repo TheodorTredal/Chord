@@ -42,6 +42,12 @@ class ChordNode:
     def get_endpoint(self) -> str:
         return f"{self.ip}:{self.port}"
 
+    def get_ip(self) -> str:
+        return self.ip
+
+    def get_port(self) -> int:
+        return self.port
+
     def fix_fingers(self):
         for i in range(1, self.m + 1):
             id = (self.id + 2 ** (i - 1)) % (2**self.m)

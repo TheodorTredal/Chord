@@ -77,16 +77,19 @@ class HTTPHandler(BaseHTTPRequestHandler):
     def get_network(self):
         self.node.logger.log_client_request("get_network")
         self.node.successor._pyroClaimOwnership()
-        if not self.node.successor:
-            self.send_error(400, "Couldn't find successor node.")
-            return
 
-        neighbours = [self.node.successor.get_endpoint()]
+        neighbours = set()
+        for finger in self.node.finger_table[1:]:
+            if finger:
+                finger._pyroClaimOwnership()
+                ip = finger.get_ip()
+                port = finger.get_port()
+                neighbours.add(f"{ip}:{port + 1}")
 
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
-        self.wfile.write(json.dumps(neighbours).encode())
+        self.wfile.write(json.dumps(list(neighbours)).encode())
 
     def put_storage(self, raw_key: str):
         key = self.node.hash_key(raw_key)
