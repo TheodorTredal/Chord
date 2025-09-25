@@ -149,6 +149,9 @@ class HTTPHandler(BaseHTTPRequestHandler):
             log.error(f"Failed to connect to {successor_endpoint}: {e}")
 
         self.node.logger.log_node_status()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.end_headers()
 
     def put_fix_fingers(self):
         self.node.fix_fingers()
