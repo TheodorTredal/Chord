@@ -1,12 +1,12 @@
 #!/bin/bash
 
 if [ $# -eq 0 ]; then
-    echo "Usage: $0 <number>"
+    echo "Usage: $0 <num_chord_nodes> [m]"
     exit 1
 fi
 
 num_nodes=$1
-m=8
+m=${2:-6}
 target="./src/"
 active_nodes_file="active_nodes.txt"
 stdout_dir="./stdout"
