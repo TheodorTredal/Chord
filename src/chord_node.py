@@ -14,8 +14,6 @@ from tenacity import (
     after_log,
 )
 
-from chord_logger import ChordLogger
-
 
 @Pyro5.api.expose
 class ChordNode:
@@ -28,10 +26,6 @@ class ChordNode:
         self.successor: ChordNode | None = None
         self.finger_table: List[ChordNode | None] = [None] * (self.m + 1)
         self.storage = {}
-
-        self.logger = ChordLogger(
-            self, f"/mnt/users/imo059/chord_logs/chord_log-{self.id}.log"
-        )
 
     def get_id(self) -> int:
         return self.id
@@ -52,15 +46,12 @@ class ChordNode:
         for i in range(1, self.m + 1):
             id = (self.id + 2 ** (i - 1)) % (2**self.m)
             self.finger_table[i] = self.find_successor(id)
-        self.logger.fix_fingers()
 
     def insert_value(self, key: int, value: str):
-        self.logger.insert_value(key, value)
         self.storage[key] = value
 
     def get_value(self, key: int) -> str | None:
         value = self.storage.get(key, None)
-        self.logger.get_value(key, value)
         return value
 
     def hash_key(self, key: str) -> int:
@@ -103,7 +94,6 @@ class ChordNode:
         after=after_log(log.getLogger(__name__), log.INFO),
     )
     def find_successor(self, id: int) -> ChordNode | None:
-        self.logger.check_key(id)
         log.info(f"{self.id} checking {id}...")
         if not self.successor:
             log.error(f"Node {self.id} does not have a successor")
@@ -120,7 +110,6 @@ class ChordNode:
 
         # ID within successor
         if within:
-            self.logger.found_successor(id, successor_id)
             log.info(f"{successor_id} is the onwner of {id}")
             return self.successor
 
@@ -128,13 +117,11 @@ class ChordNode:
         closest_node = self.closest_preceding_node(id)
         if closest_node:
             closest_node_id = closest_node.get_id()
-            self.logger.passing_successor_check(id, closest_node_id)
             log.info(
                 f"{closest_node_id} is the closest node to {id}. Passing search to {closest_node_id}"
             )
             return closest_node.find_successor(id)
 
-        self.logger.passing_successor_check(id, successor_id)
         log.info(
             f"{successor_id} is not the onwner of {id}. Passing search to {successor_id}"
         )

@@ -40,7 +40,6 @@ class HTTPHandler(BaseHTTPRequestHandler):
             self.send_error(404, "Not Found")
 
     def get_status(self):
-        self.node.logger.log_client_request("get_status")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
@@ -61,7 +60,6 @@ class HTTPHandler(BaseHTTPRequestHandler):
 
     def get_storage(self, raw_key: str):
         key = self.node.hash_key(raw_key)
-        self.node.logger.log_client_request("get_storage", key)
 
         successor = self.node.find_successor(key)
         if not successor:
@@ -79,7 +77,6 @@ class HTTPHandler(BaseHTTPRequestHandler):
         self.wfile.write(value.encode("utf-8"))
 
     def get_network(self):
-        self.node.logger.log_client_request("get_network")
         self.node.successor._pyroClaimOwnership()
 
         neighbours = set()
@@ -97,7 +94,6 @@ class HTTPHandler(BaseHTTPRequestHandler):
 
     def put_storage(self, raw_key: str):
         key = self.node.hash_key(raw_key)
-        self.node.logger.log_client_request("put_storage", key)
 
         content_length = int(self.headers.get("Content-Length", 0))
         if not content_length:
@@ -148,7 +144,6 @@ class HTTPHandler(BaseHTTPRequestHandler):
         except Exception as e:
             log.error(f"Failed to connect to {successor_endpoint}: {e}")
 
-        self.node.logger.log_node_status()
         self.send_response(200)
         self.send_header("Content-Type", "text/plain")
         self.end_headers()
