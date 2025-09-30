@@ -47,10 +47,10 @@ class ChordNode:
             id = (self.id + 2 ** (i - 1)) % (2**self.m)
             self.finger_table[i] = self.find_successor(id)
 
-    def insert_value(self, key: int, value: str):
+    def insert_value(self, key: str, value: str):
         self.storage[key] = value
 
-    def get_value(self, key: int) -> str | None:
+    def get_value(self, key: str) -> str | None:
         value = self.storage.get(key, None)
         return value
 

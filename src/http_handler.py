@@ -66,7 +66,7 @@ class HTTPHandler(BaseHTTPRequestHandler):
             self.send_error(400, f"Couldn't find owner of key '{key}'")
             return
 
-        value = successor.get_value(key)
+        value = successor.get_value(raw_key)
         if value is None:
             self.send_error(404, f"Couldn't find key '{key}'")
             return
@@ -112,7 +112,7 @@ class HTTPHandler(BaseHTTPRequestHandler):
             self.send_error(400, f"Couldn't find owner of key '{key}'")
             return
 
-        successor.insert_value(key, value)
+        successor.insert_value(raw_key, value)
 
         self.send_response(200)
         self.send_header("Content-Type", "text/plain")
