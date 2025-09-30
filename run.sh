@@ -105,7 +105,7 @@ for i in "${!nodes[@]}"; do
 done
 
 echo "Waiting for nodes to start..."
-sleep 5
+sleep 6
 
 # Set up successors
 for i in "${!nodes[@]}"; do
